@@ -9,6 +9,8 @@ dist/
 build/
 
 # Scripts not included in release
+peer_reviews/
+complementary_codes/
 addEASE.py
 toy_example_bilinear_interp.py
 toy_example_ease_to_latlon.py
