@@ -42,6 +42,7 @@ compression_test.py
 !6_plot_reconst_results/JN_plot_reconst_trans_gateways.ipynb
 
 # PyTorch models and training outputs
+AA_winner_model_tests/
 model_LSTM_*/
 *.pth
 *.pt
