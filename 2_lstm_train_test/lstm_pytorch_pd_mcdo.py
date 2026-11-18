@@ -390,6 +390,9 @@ def main():
                        help='Number of Monte Carlo Dropout forward passes for uncertainty estimation')
     parser.add_argument('--output_vars', type=str, default=None,
                        help=f'Binary string to enable/disable output variables. Order: {Config.OUTPUT_VAR_ORDER}')
+    parser.add_argument('--train_file', type=str, default=None, help='Override Config.TRAIN_FILE')
+    parser.add_argument('--dev_file', type=str, default=None, help='Override Config.DEV_FILE')
+    parser.add_argument('--test_file', type=str, default=None, help='Override Config.TEST_FILE')
   
     args = parser.parse_args()    # Override config if command line arguments provided
 
@@ -419,6 +422,12 @@ def main():
         Config.N_MC_SAMPLES = args.n_mc_samples
     if args.output_vars:
         Config.set_output_vars_from_binary(args.output_vars)
+    if args.train_file:
+        Config.TRAIN_FILE = args.train_file
+    if args.dev_file:
+        Config.DEV_FILE = args.dev_file
+    if args.test_file:
+        Config.TEST_FILE = args.test_file
     
     print(f"Configuration: LSTM={Config.LSTM_UNITS}, Batch={Config.BATCH_SIZE}, Max Epochs={Config.MAX_EPOCHS}")
     print(f"LR={Config.LEARNING_RATE}, Dropout={Config.DROPOUT_RATE}, Patience(evals)={Config.PATIENCE_EVALS}")
@@ -516,16 +525,6 @@ def run_training():
     # Create data loaders
     train_loader, dev_loader = create_data_loaders(train_data, dev_data, batch_size=Config.BATCH_SIZE)
     
-    # Train model
-    training_start_time = time.time()
-    model, train_losses, mc_train_history, mc_dev_history, stopped_epoch = train_model(model, train_loader, dev_loader, device)
-    training_time = time.time() - training_start_time
-    print(f"Total training time: {training_time:.1f} seconds ({training_time/3600:.2f} hours)")
-    
-    # Plot training history
-    plot_training_history(train_losses, mc_train_history, mc_dev_history, stopped_epoch)
-    
-    # Save final model and metadata
     config_dict = {
         'TRAIN_FILE': Config.TRAIN_FILE,
         'DEV_FILE': Config.DEV_FILE,
@@ -548,20 +547,40 @@ def run_training():
         'SURFACE_TS': Config.SURFACE_TS,
         'TRAIN_REAL_DATA_ONLY': Config.TRAIN_REAL_DATA_ONLY
     }
+
+    def build_payload(state_dict, training_time=None):
+        payload = {
+            'model_state_dict': state_dict,
+            'config': config_dict,
+            'norm_params': norm_params,
+            'input_names': train_data['input_names'],
+            'output_names': train_data['output_names'],
+            'model_architecture': {
+                'input_size': n_input_vars,
+                'output_size': n_output_vars,
+                'lstm_units': Config.LSTM_UNITS
+            },
+        }
+        if training_time is not None:
+            payload['training_time_seconds'] = training_time
+        return payload
+
+    # Same format as model.pth: if a run dies, rename this file to model.pth and use --mode test
+    def save_best_checkpoint(state_dict):
+        torch.save(build_payload(state_dict), Path(Config.MODEL_DIR) / 'model_best_checkpoint.pth')
+
+    # Train model
+    training_start_time = time.time()
+    model, train_losses, mc_train_history, mc_dev_history, stopped_epoch = train_model(
+        model, train_loader, dev_loader, device, on_best=save_best_checkpoint)
+    training_time = time.time() - training_start_time
+    print(f"Total training time: {training_time:.1f} seconds ({training_time/3600:.2f} hours)")
     
-    torch.save({
-        'model_state_dict': model.state_dict(),
-        'config': config_dict,
-        'norm_params': norm_params,
-        'input_names': train_data['input_names'],
-        'output_names': train_data['output_names'],
-        'model_architecture': {
-            'input_size': n_input_vars,
-            'output_size': n_output_vars,
-            'lstm_units': Config.LSTM_UNITS
-        },
-        'training_time_seconds': training_time
-    }, Path(Config.MODEL_DIR) / 'model.pth')
+    # Plot training history
+    plot_training_history(train_losses, mc_train_history, mc_dev_history, stopped_epoch)
+    
+    # Save final model and metadata
+    torch.save(build_payload(model.state_dict(), training_time), Path(Config.MODEL_DIR) / 'model.pth')
     
     print(f"\nTraining completed!")
     if mc_dev_history:
@@ -729,9 +748,10 @@ def _compute_mc_loss(model, data_loader, device, n_samples):
     return total / nb
 
 
-def train_model(model, train_loader, dev_loader, device):
+def train_model(model, train_loader, dev_loader, device, on_best=None):
     """Train the LSTM model. Early stopping on MC-Dropout dev loss, evaluated every
-    MC_DEV_EVERY epochs with MC_DEV_SAMPLES forward passes."""
+    MC_DEV_EVERY epochs with MC_DEV_SAMPLES forward passes.
+    on_best(state_dict) is called each time the MC dev loss improves."""
 
     print(f"Training model on {device}...")
     if torch.cuda.is_available():
@@ -775,8 +795,11 @@ def train_model(model, train_loader, dev_loader, device):
         mc_dev_loss = None
         mc_train_loss = None
         if (epoch + 1) % Config.MC_DEV_EVERY == 0 and (epoch + 1) >= Config.MC_DEV_EVERY:
+            print(f"  MC evaluation (epoch {epoch+1}): train...", flush=True)
             mc_train_loss = _compute_mc_loss(model, train_loader, device, Config.MC_DEV_SAMPLES)
+            print("  MC evaluation: dev...", flush=True)
             mc_dev_loss = _compute_mc_loss(model, dev_loader, device, Config.MC_DEV_SAMPLES)
+            print("  MC evaluation done", flush=True)
             mc_train_history.append((epoch + 1, mc_train_loss))
             mc_dev_history.append((epoch + 1, mc_dev_loss))
             if mc_dev_loss < best_dev_loss - Config.MIN_DELTA:
@@ -784,6 +807,8 @@ def train_model(model, train_loader, dev_loader, device):
                 patience_counter = 0
                 # Deep-copy so the saved tensors don't get overwritten by continued training
                 best_model_state = copy.deepcopy(model.state_dict())
+                if on_best is not None:
+                    on_best(best_model_state)
                 print(f"  → New best MC dev loss: {mc_dev_loss:.6f}")
             else:
                 patience_counter += 1
