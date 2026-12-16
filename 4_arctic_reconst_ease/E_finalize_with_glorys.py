@@ -191,15 +191,19 @@ def finalize_single_date(target_date, cfg, static_ds, x_ease, y_ease,
 
     # Predicted anomalies
     ds_out['T_anom_pred'] = _da(T_anom_pred,
-        'Predicted temperature anomaly', 'degC')
+        'Predicted temperature anomaly', 'degC',
+        standard_name='sea_water_temperature_anomaly')
     ds_out['S_anom_pred'] = _da(S_anom_pred,
-        'Predicted practical salinity anomaly', '1e-3')
+        'Predicted practical salinity anomaly', '1e-3',
+        standard_name='sea_water_salinity_anomaly')
 
     # Uncertainty (MC Dropout standard deviation)
     ds_out['T_anom_std'] = _da(T_anom_std,
-        'MC-Dropout standard deviation of temperature anomaly', 'degC')
+        'MC-Dropout standard deviation of temperature anomaly', 'degC',
+        standard_name='sea_water_temperature_anomaly standard_error')
     ds_out['S_anom_std'] = _da(S_anom_std,
-        'MC-Dropout standard deviation of salinity anomaly', '1e-3')
+        'MC-Dropout standard deviation of salinity anomaly', '1e-3',
+        standard_name='sea_water_salinity_anomaly standard_error')
 
     # Reconstructed full profiles
     ds_out['T_recon'] = _da(T_recon,
@@ -265,6 +269,9 @@ def finalize_single_date(target_date, cfg, static_ds, x_ease, y_ease,
             latitude=static_ds['latitude'].astype(np.float64),
             longitude=static_ds['longitude'].astype(np.float64),
         )
+        # published files carry no grid_mapping on the lat/lon auxiliary coords
+        for c in ('latitude', 'longitude'):
+            ds_out[c].attrs.pop('grid_mapping', None)
 
     ds_out['ease_grid_mapping'] = xr.DataArray(data=0, attrs=gm_attrs)
 
@@ -281,7 +288,6 @@ def finalize_single_date(target_date, cfg, static_ds, x_ease, y_ease,
                 'trained on Arctic in-situ profiles, driven by satellite SST/SSS/ADT '
                 'and added to GLORYS12 reanalysis reference'),
         extra={
-            'model_path': str(cfg['paths']['model_path']),
             'glorys_mode': cfg['processing']['glorys_mode'],
             'n_mc_samples': cfg['processing']['n_mc_samples'],
             'satellite_time_window_days': cfg['processing']['time_window_days'],

@@ -170,6 +170,8 @@ def load_config(yaml_path):
     md.setdefault('version', '')
     md.setdefault('region', '')
     md.setdefault('comment', '')
+    md.setdefault('creator_institution', '')
+    md.setdefault('doi', '')
 
     return cfg
 
@@ -239,6 +241,7 @@ def build_global_attrs(cfg, title, source, extra=None):
         'creation_date': now_iso,
         'institution': md.get('institution', ''),
         'creator': md.get('authors', ''),
+        'creator_institution': md.get('creator_institution', ''),
         'creator_email': md.get('contact', ''),
         'project': md.get('project', ''),
         'references': md.get('references', ''),
@@ -270,8 +273,11 @@ def build_global_attrs(cfg, title, source, extra=None):
     if extra:
         attrs.update(extra)
 
-    # Drop empty values for tidiness
-    return {k: v for k, v in attrs.items() if v not in (None, '', [])}
+    # Drop empty values for tidiness, except 'doi' which is kept (possibly
+    # empty) as a placeholder until the DOI is assigned.
+    out = {k: v for k, v in attrs.items() if v not in (None, '', [])}
+    out['doi'] = md.get('doi', '') or ''
+    return out
 
 
 # ============================================================================

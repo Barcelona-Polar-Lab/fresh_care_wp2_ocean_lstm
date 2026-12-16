@@ -272,12 +272,14 @@ def reconstruct_single_date(target_date, cfg, model, norm_params,
         'Predicted temperature anomaly (LSTM mean)', 'degC',
         standard_name='sea_water_temperature_anomaly')
     ds_out['S_anom_pred'] = _da(grids['S_anom_pred'],
-        'sea_water_practical_salinity_anomaly', '1e-3')
+        'Predicted salinity anomaly (LSTM mean)', '1e-3',
+        standard_name='sea_water_salinity_anomaly')
     ds_out['T_anom_std'] = _da(grids['T_anom_std'],
         'MC-Dropout standard deviation of temperature anomaly', 'degC',
         standard_name='sea_water_temperature_anomaly standard_error')
     ds_out['S_anom_std'] = _da(grids['S_anom_std'],
-        'sea_water_practical_salinity_anomaly standard_error', '1e-3')
+        'MC-Dropout standard deviation of salinity anomaly', '1e-3',
+        standard_name='sea_water_salinity_anomaly standard_error')
     ds_out['ease_grid_mapping'] = xr.DataArray(data=0, attrs=gm_attrs)
 
     ds_out.attrs = {

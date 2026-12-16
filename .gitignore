@@ -81,3 +81,6 @@ architecture_search/
 
 # Logs
 *.log
+
+# Local plan notes
+4_arctic_reconst_ease/fix_reconst_plan_20261215.md

@@ -38,12 +38,12 @@ paths:
 
   model_path: "/home/nicolas/SACO/FRESH-CARE/Codes/WP2/buongiorno_to_pytorch_padding/AA_winner_model_LSTM_52_46_bs16_lr2e-4_pat6x5_do0.2/model.pth"
 
-  output_dir: "/home/nicolas/SACO/FRESH-CARE/Data_lstm_reconstruction/fram_6p25"
+  output_dir: "/home/nicolas/SACO/FRESH-CARE/Data_lstm_reconstruction/Version_1_fixed/fram_6p25"
 
 host_overrides:
   server:
-    output_dir: "/data/FRESH-CARE/data_for_LSTM/reconst_inputs/fram_6p25"
-    model_path: "/home/FRESH-CARE/Codes/WP2_lstm/arctic_reconstruction_ease/trained_model/model.pth"
+    output_dir: "/data/FRESH-CARE/WP2/lstm/reconst_fixed/fram_6p25"
+    model_path: "/home/FRESH-CARE/Codes/WP2_lstm/AA_winner_model_LSTM_52_46_bs16_lr2e-4_pat6x5_do0.2/model.pth"
 
 processing:
   glorys_mode: "daily"
@@ -57,9 +57,11 @@ depth_levels: "woa_standard"
 metadata:
   title:       "Deep Learning-Based Four-Dimensional Reconstruction of Temperature, Salinity and Geostrophic Currents in the Fram Strait, 2011–2021, with 3-Day Resolution on EASE-Grid 2.0 at 6.25 km (Version 1)"
   institution: "Institut de Ciències del Mar (ICM-CSIC)"
-  authors:     "Nicolas Werner-Pelletier, Aleida Rosquete, Maria Sánchez-Urrea, Julia Crespin, Nina Hoareau, Mario Martin, Marta Umbert"
+  authors:     "Nicolas Werner-Pelletier (1,2), Júlia Crespin (1), Aleida Rosquete (1), Maria Sánchez-Urrea (1), Nina Hoareau (1), Mario Martin (2), Marta Umbert (1)"
+  creator_institution: "(1) Barcelona Polar Lab (BPL), Institute of Marine Sciences (ICM), CSIC, P. Marítim de la Barceloneta, 37-49, 08003 Barcelona, Spain; (2) Universitat Politècnica de Catalunya (UPC)"
+  doi:         ""
   contact:     "nicolaswerner@icm.csic.es"
   project:     "FRESH-CARE ERC Starting Grant: Unraveling freshwater and ocean currents changes in the Arctic using remote sensing"
   version:     "1.0"
   region:      "Fram Strait"
-  comment:     "3-D temperature/salinity reconstruction over the Fram Strait at 6.25 km EASE-2 resolution from satellite SST/SSS/ADT and GLORYS12 reanalysis, using an LSTM with Monte-Carlo Dropout."
+  comment:     "4-D temperature/salinity reconstruction over the Fram Strait at 6.25 km EASE-2 resolution from satellite SST/SSS/ADT and GLORYS12 reanalysis, using an LSTM with Monte-Carlo Dropout."

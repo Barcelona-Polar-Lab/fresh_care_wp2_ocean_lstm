@@ -27,6 +27,9 @@ logger = logging.getLogger(__name__)
 # 3-D GLORYS variables to regrid (depth × lat × lon)
 GLORYS_VARS_3D = ['thetao', 'so']
 
+# Physically valid source ranges; values outside are set to NaN before regridding
+GLORYS_VALID_RANGE = {'thetao': (-3.0, 35.0), 'so': (0.0, 42.0)}
+
 
 def _interpolate_3d(data_3d, depth_orig, lat_orig, lon_orig,
                     depth_target, x_ease, y_ease,
@@ -171,6 +174,15 @@ def regrid_glorys_single_timestep(glorys_path, cfg,
 
         # NOW loads data — but only the spatial subset
         raw = ds[var_name].values  # (depth_sub, lat_sub, lon_sub)
+
+        # Spurious source values (e.g. March 2016) become NaN before
+        # interpolation; NaN then propagates to neighbouring target cells.
+        vmin, vmax = GLORYS_VALID_RANGE[var_name]
+        bad = (raw < vmin) | (raw > vmax)
+        if bad.any():
+            logger.warning(f"  {var_name}: {int(bad.sum())} source values outside "
+                           f"[{vmin}, {vmax}] set to NaN ({glorys_path})")
+            raw = np.where(bad, np.nan, raw)
 
         ease = _interpolate_3d(
             raw, depth, lat, lon, target_depths,
